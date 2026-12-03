@@ -16,8 +16,8 @@ document.documentElement.dataset.tema=TEMA
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#EDF1F5;--sf:#FFFFFF;--sf2:#F5F7FA;--tx:#1A2433;--mu:#5F6B7A;--ln:#D8DEE6;--ac:#2747D6;--act:#FFFFFF;--in:#12805C;--out:#C23B2A;--it:#EC7000;--nu:#8A1BD6;--sh:0 1px 2px #1a243314,0 8px 24px #1a24330d;color-scheme:light}
-[data-tema=escuro]{--bg:#10151D;--sf:#18202B;--sf2:#1E2733;--tx:#E7ECF2;--mu:#909CAB;--ln:#29323F;--ac:#8EA2FF;--act:#0E1530;--in:#45C68C;--out:#F2735E;--it:#FF9A3D;--nu:#B97BFF;--sh:none;color-scheme:dark}
+:root{--bg:#EDF1F5;--sf:#FFFFFF;--sf2:#F5F7FA;--tx:#1A2433;--mu:#5F6B7A;--ln:#D8DEE6;--ac:#2747D6;--act:#FFFFFF;--in:#12805C;--out:#C23B2A;--it:#EC7000;--nu:#8A1BD6;--bar:#C9D3DF;--sh:0 1px 2px #1a243314,0 8px 24px #1a24330d;color-scheme:light}
+[data-tema=escuro]{--bg:#10151D;--sf:#18202B;--sf2:#1E2733;--tx:#E7ECF2;--mu:#909CAB;--ln:#29323F;--ac:#8EA2FF;--act:#0E1530;--in:#45C68C;--out:#F2735E;--it:#FF9A3D;--nu:#B97BFF;--bar:#364354;--sh:none;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;background:var(--bg)}
 body{background:var(--bg);color:var(--tx);font:15px/1.45 'Instrument Sans',system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom));transition:background .2s,color .2s}
@@ -72,8 +72,8 @@ input,select{background:var(--sf);border:1px solid var(--ln);border-radius:12px;
 .x{padding:6px 10px;color:var(--mu);background:none;border-color:transparent}
 
 .bars{display:flex;align-items:flex-end;gap:10px;height:140px}
-.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
-.bar i{display:block;width:100%;background:var(--sf2);border-radius:8px;min-height:3px}
+.bar{flex:1;background:none;border:0;padding:0;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.bar i{display:block;width:100%;background:var(--bar);border-radius:8px;min-height:3px}
 .bar.on i{background:var(--ac)}
 .bar b{font-size:12px;font-weight:500;color:var(--mu)}
 .bar.on b{color:var(--tx);font-weight:600}
@@ -191,7 +191,7 @@ function telaInicio(){
   <h2>Pra onde foi</h2>
   <div class="lista">${item('itau','Fatura Itaú','vence dia 5',t.itau)}${item('nubank','Fatura Nubank','vence dia 20',t.nubank)}${item('deb','Débito','Pix, débito e boleto',t.deb)}${item('','Fixos','todo mês',t.fx)}</div>
   <h2>Saída por mês</h2>
-  <div class="painel"><div class="bars">${ms.map((m,i)=>`<div class="bar ${m==mes?'on':''}"><b>${vs[i]?(vs[i]/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+'k':''}</b><i style="height:${vs[i]/mx*100}%"></i><b>${MESES[m.slice(5,7)-1].slice(0,3)}</b></div>`).join('')}</div></div>
+  <div class="painel"><div class="bars">${ms.map((m,i)=>`<button class="bar ${m==mes?'on':''}" data-ir="${m}" aria-label="Ver ${MESES[m.slice(5,7)-1]}"><b>${vs[i]?(vs[i]/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+'k':''}</b><i style="height:${vs[i]/mx*100}%"></i><b>${MESES[m.slice(5,7)-1].slice(0,3)}</b></button>`).join('')}</div></div>
   <h2>Entradas <small>${R(t.entrou)}</small></h2>
   <div class="lista">${t.rec.length?t.rec.map(linha).join(''):'<p class="vazio">Nada entrou nesse mês ainda</p>'}</div>
   <div class="cfg"><button class="pri" id="sync">Atualizar do banco</button><p id="smsg" class="mu sm"></p><button id="sair">Sair</button></div>`
@@ -227,6 +227,7 @@ function tela(){
   document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.aba==aba);b.onclick=()=>{aba=b.dataset.aba;tela();scrollTo(0,0)}})
   ligaTema()
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mes=addMes(mes,+b.dataset.m);tela()})
+  app.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{mes=b.dataset.ir;tela();scrollTo(0,0)})
   app.querySelectorAll('[data-cat]').forEach(b=>b.onchange=()=>upd(L.find(x=>x.id==b.dataset.cat),{categoria:b.value,confirmado:true}))
   app.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{const l=L.find(x=>x.id==b.dataset.x)
     if(l.origem=='banco')return upd(l,{ignorado:!l.ignorado,confirmado:true})
