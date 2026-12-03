@@ -45,11 +45,8 @@ input,select{background:var(--sf);border:1px solid var(--ln);border-radius:10px;
 .it.off .d{text-decoration:line-through}
 .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--ln)}
 .tag.itau{background:var(--it);color:#1e1003}.tag.nubank{background:var(--nu);color:#150a24}
-.chip{font-size:12px;padding:5px 9px;border-radius:20px}
-.chip.ali{border-color:var(--ac);color:var(--ac)}
-.pend{border-color:var(--it)}
+.chip{font-size:13px;padding:6px 10px;border-radius:20px;width:auto;background:var(--sf)}
 .x{padding:5px 10px;color:var(--mu)}
-.ok{padding:5px 10px;border-color:var(--ac);color:var(--ac)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--sf);border-top:1px solid var(--ln);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;border:0;background:none;padding:10px 0;color:var(--mu);font-weight:600}
 nav button.on{color:var(--ac)}
@@ -71,7 +68,7 @@ const sb=window.sbMock||supabase.createClient(SUPABASE_URL,SUPABASE_KEY)
 const $=s=>document.querySelector(s), app=$('#app')
 const R=v=>(+v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
-const CART={itau:'Itaú',nubank:'Nubank'}
+const CART={itau:'Itaú',nubank:'Nubank'},CATS=['Alimentação','Bebida','Dia a dia']
 const pad=n=>String(n).padStart(2,'0')
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 const addMes=(m,n)=>{let[y,mm]=m.split('-').map(Number);mm+=n;y+=Math.floor((mm-1)/12);mm=((mm-1)%12+12)%12+1;return y+'-'+pad(mm)+'-01'}
@@ -120,23 +117,20 @@ function cab(t){
 }
 
 function linha(l){
-  const ali=l.categoria=='Alimentação'
   return `<div class="it ${l.ignorado?'off':''}"><div class="sp">
   <div class="row"><div class="d sp">${esc(l.descricao)||'(sem descrição)'}</div><div class="num" style="font-size:20px">${R(l.valor)}</div></div>
   <div class="row mu sm" style="gap:6px;margin-top:6px">${l.data.slice(8)}/${l.data.slice(5,7)}${l.cartao?` <span class="tag ${l.cartao}">${CART[l.cartao]}</span>`:''}${l.origem=='banco'?'<span style="white-space:nowrap">· banco</span>':''}<span class="sp"></span>
-  ${l.categoria=='Caixinha'?'<span class="tag">Caixinha</span>':l.tipo!='receita'?`<button class="chip ${ali?'ali':''} ${l.confirmado?'':'pend'}" data-cat="${l.id}">${l.categoria||'Categoria?'}</button>`:''}
-  ${l.confirmado?'':`<button class="ok" data-ok="${l.id}">✓</button>`}
+  ${l.categoria=='Caixinha'?'<span class="tag">Caixinha</span>':l.tipo!='receita'?`<select class="chip" data-cat="${l.id}">${CATS.map(c=>`<option ${c==l.categoria?'selected':''}>${c}</option>`).join('')}</select>`:''}
   <button class="x" data-x="${l.id}" aria-label="Remover">${l.ignorado?'↺':'✕'}</button></div></div></div>`
 }
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 
 function telaInicio(){
-  const t=totais(mes),pend=L.filter(l=>!l.confirmado&&!l.ignorado).length
+  const t=totais(mes)
   const ms=[-5,-4,-3,-2,-1,0].map(n=>addMes(mes,n)),vs=ms.map(m=>totais(m).saiu),mx=Math.max(...vs,1)
   return cab('Resumo do mês')+`
   <div class="card"><div class="tot"><div><div class="mu sm">Entrou</div><div class="num pos">${R(t.entrou)}</div></div><div><div class="mu sm">Saiu</div><div class="num neg">${R(t.saiu)}</div></div></div>
   <div style="margin-top:14px"><div class="mu sm">Sobra</div><div class="num big ${t.sobra<0?'neg':'pos'}">${R(t.sobra)}</div></div></div>
-  ${pend?`<button class="card pend" style="width:100%;text-align:left" data-go="credito">⚠ ${pend} ${pend>1?'gastos':'gasto'} do banco pra conferir a categoria</button>`:''}
   <h2>Faturas e gastos</h2>
   <div class="card">
   <div class="it"><span class="tag itau">Itaú</span><div class="sp mu sm">vence dia 5</div><div class="num" style="font-size:20px">${R(t.itau)}</div></div>
@@ -171,7 +165,7 @@ function telaFixos(){
   <div class="num" style="font-size:20px">${R(f.valor)}</div><button class="x" data-fv="${f.id}">Valor</button><button class="x" data-fe2="${f.id}">✕</button></div>`).join(''):'<p class="mu">Nenhum fixo</p>'}</div>
   <h2>Novo fixo</h2>
   <div class="card" style="display:grid;gap:10px"><input id="fd" placeholder="Descrição (ex: Carro)"><input id="fv" type="number" inputmode="decimal" step="0.01" placeholder="Valor por mês">
-  <select id="fc"><option>Dia a dia</option><option>Alimentação</option></select><button class="pri" id="fadd">Adicionar a partir de ${MESES[mes.slice(5,7)-1]}</button></div>`
+  <select id="fc">${CATS.map(c=>`<option ${c=='Dia a dia'?'selected':''}>${c}</option>`).join('')}</select><button class="pri" id="fadd">Adicionar a partir de ${MESES[mes.slice(5,7)-1]}</button></div>`
 }
 
 function tela(){
@@ -179,9 +173,7 @@ function tela(){
   if(!$('nav')){document.body.insertAdjacentHTML('beforeend',`<nav>${[['inicio','Início'],['credito','Crédito'],['debito','Débito'],['fixos','Fixos']].map(([k,t])=>`<button data-aba="${k}">${t}</button>`).join('')}</nav><button class="fab" aria-label="Lançar">+</button>`);$('.fab').onclick=novo}
   document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.aba==aba);b.onclick=()=>{aba=b.dataset.aba;tela();scrollTo(0,0)}})
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mes=addMes(mes,+b.dataset.m);tela()})
-  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{aba=b.dataset.go;const p=L.find(l=>!l.confirmado&&!l.ignorado);if(p){aba=p.tipo;mes=p.tipo=='credito'?fatura(p):mesDe(p.data)}tela()})
-  app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{const l=L.find(x=>x.id==b.dataset.cat);upd(l,{categoria:l.categoria=='Alimentação'?'Dia a dia':'Alimentação',confirmado:true})})
-  app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const l=L.find(x=>x.id==b.dataset.ok);upd(l,{confirmado:true,categoria:l.categoria||'Dia a dia'})})
+  app.querySelectorAll('[data-cat]').forEach(b=>b.onchange=()=>upd(L.find(x=>x.id==b.dataset.cat),{categoria:b.value,confirmado:true}))
   app.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{const l=L.find(x=>x.id==b.dataset.x)
     if(l.origem=='banco')return upd(l,{ignorado:!l.ignorado,confirmado:true})
     if(confirm('Apagar "'+(l.descricao||R(l.valor))+'"?')){await sb.from('lancamentos').delete().eq('id',l.id);L=L.filter(x=>x!=l);tela()}})
@@ -222,7 +214,7 @@ function novo(){
     ${tipo=='credito'?seg('cartao',[['itau','Itaú'],['nubank','Nubank']],cartao):''}
     <input id="nv" type="number" inputmode="decimal" step="0.01" placeholder="Valor" value="${$('#nv')?.value||''}">
     <input id="nd" placeholder="Descrição" value="${esc($('#nd')?.value||'')}">
-    ${tipo!='receita'?seg('cat',[['Alimentação','Alimentação'],['Dia a dia','Dia a dia']],cat):''}
+    ${tipo!='receita'?seg('cat',CATS.map(c=>[c,c]),cat):''}
     <input id="ndt" type="date" value="${$('#ndt')?.value||hoje()}">
     <button class="pri" id="nsv">Salvar</button><button id="ncl">Cancelar</button></div>`
     el.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.k,v=b.dataset.v;if(k=='tipo')tipo=v;if(k=='cartao')cartao=v;if(k=='cat')cat=v;r()})
