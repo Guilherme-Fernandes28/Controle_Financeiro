@@ -76,10 +76,10 @@ const pad=n=>String(n).padStart(2,'0')
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 const addMes=(m,n)=>{let[y,mm]=m.split('-').map(Number);mm+=n;y+=Math.floor((mm-1)/12);mm=((mm-1)%12+12)%12+1;return y+'-'+pad(mm)+'-01'}
 const mesDe=d=>d.slice(0,7)+'-01'
-let L=[],F=[],FE=[],CFG={pagador_salario:''},mes=mesDe(hoje()),aba='inicio'
+let L=[],F=[],FE=[],mes=mesDe(hoje()),aba='inicio'
 
 function fechamento(c,m){
-  const ex=FE.filter(f=>f.cartao==c&&f.mes<=m).sort((a,b)=>a.mes<b.mes?1:-1)[0]
+  const fs=FE.filter(f=>f.cartao==c).sort((a,b)=>a.mes<b.mes?1:-1),ex=fs.find(f=>f.mes<=m)||fs[fs.length-1]
   return ex?ex.dia:(c=='nubank'?14:null)
 }
 function fatura(l){
@@ -99,8 +99,8 @@ function totais(m){
 }
 
 async function carregar(){
-  const [a,b,c,d]=await Promise.all([sb.from('lancamentos').select('*').order('data',{ascending:false}),sb.from('fixos').select('*').order('id'),sb.from('fechamentos').select('*'),sb.from('config').select('*')])
-  L=a.data||[];F=b.data||[];FE=c.data||[];CFG=(d.data||[])[0]||{pagador_salario:''}
+  const [a,b,c]=await Promise.all([sb.from('lancamentos').select('*').order('data',{ascending:false}),sb.from('fixos').select('*').order('id'),sb.from('fechamentos').select('*')])
+  L=a.data||[];F=b.data||[];FE=c.data||[]
   tela()
 }
 
@@ -124,7 +124,7 @@ function linha(l){
   return `<div class="it ${l.ignorado?'off':''}"><div class="sp">
   <div class="row"><div class="d sp">${esc(l.descricao)||'(sem descrição)'}</div><div class="num" style="font-size:20px">${R(l.valor)}</div></div>
   <div class="row mu sm" style="gap:6px;margin-top:6px">${l.data.slice(8)}/${l.data.slice(5,7)}${l.cartao?` <span class="tag ${l.cartao}">${CART[l.cartao]}</span>`:''}${l.origem=='banco'?'<span style="white-space:nowrap">· banco</span>':''}<span class="sp"></span>
-  ${l.tipo!='receita'?`<button class="chip ${ali?'ali':''} ${l.confirmado?'':'pend'}" data-cat="${l.id}">${l.categoria||'Categoria?'}</button>`:''}
+  ${l.categoria=='Caixinha'?'<span class="tag">Caixinha</span>':l.tipo!='receita'?`<button class="chip ${ali?'ali':''} ${l.confirmado?'':'pend'}" data-cat="${l.id}">${l.categoria||'Categoria?'}</button>`:''}
   ${l.confirmado?'':`<button class="ok" data-ok="${l.id}">✓</button>`}
   <button class="x" data-x="${l.id}" aria-label="Remover">${l.ignorado?'↺':'✕'}</button></div></div></div>`
 }
@@ -143,14 +143,12 @@ function telaInicio(){
   <div class="it"><span class="tag nubank">Nubank</span><div class="sp mu sm">vence dia 20</div><div class="num" style="font-size:20px">${R(t.nubank)}</div></div>
   <div class="it"><span class="tag">Débito</span><div class="sp mu sm">Pix, débito e boleto</div><div class="num" style="font-size:20px">${R(t.deb)}</div></div>
   <div class="it"><span class="tag">Fixos</span><div class="sp"></div><div class="num" style="font-size:20px">${R(t.fx)}</div></div></div>
-  <h2>Gasto por mês</h2>
+  <h2>Saída por mês</h2>
   <div class="card"><div class="bars">${ms.map((m,i)=>`<div class="bar ${m==mes?'on':''}"><b>${vs[i]?Math.round(vs[i]/100)/10+'k':''}</b><i style="height:${vs[i]/mx*100}%"></i><b>${MESES[m.slice(5,7)-1].slice(0,3)}</b></div>`).join('')}</div></div>
-  <h2>Salário e entradas</h2>
+  <h2>Entradas</h2>
   <div class="card">${t.rec.length?t.rec.map(linha).join(''):'<p class="mu">Nada entrou nesse mês ainda</p>'}</div>
   <h2>Configuração</h2>
-  <div class="card" style="display:grid;gap:10px"><label class="mu sm">Nome de quem paga o salário (como aparece no extrato do Itaú)</label>
-  <input id="pag" value="${esc(CFG.pagador_salario)}" placeholder="Ex: EMPRESA LTDA"><button id="spag">Salvar</button>
-  <button class="pri" id="sync">Atualizar do banco</button><p id="smsg" class="mu sm"></p><button id="sair">Sair</button></div>`
+  <div class="card" style="display:grid;gap:10px"><button class="pri" id="sync">Atualizar do banco</button><p id="smsg" class="mu sm"></p><button id="sair">Sair</button></div>`
 }
 
 function telaLista(tipo){
@@ -192,7 +190,6 @@ function tela(){
     else{await sb.from('fechamentos').delete().eq('cartao',c).eq('mes',mes);FE=FE.filter(f=>!(f.cartao==c&&f.mes==mes))}
     tela()})
   if(aba=='inicio'){
-    $('#spag').onclick=async()=>{const{data}=await sb.from('config').upsert({pagador_salario:$('#pag').value.trim()},{onConflict:'user_id'}).select();CFG=(data||[])[0]||CFG;$('#spag').textContent='Salvo ✓'}
     $('#sync').onclick=async()=>{$('#sync').disabled=true;$('#smsg').textContent='Buscando no banco...'
       const{data,error}=await sb.functions.invoke('sincronizar')
       $('#smsg').textContent=error?'Erro: '+error.message:data.novos+' lançamentos novos'+(data.naoReconhecidas?.length?' · contas não reconhecidas: '+data.naoReconhecidas.join(', '):'');$('#sync').disabled=false;if(!error)carregar()}
