@@ -133,10 +133,11 @@ function totais(m){
   const it=L.filter(l=>conta(l)&&doMes(l,m))
   const s=t=>it.filter(t).reduce((a,l)=>a+ +l.valor,0)
   const fx=fixosDo(m).reduce((a,f)=>a+ +f.valor,0)
-  const itau=s(l=>l.tipo=='credito'&&l.cartao=='itau'),nubank=s(l=>l.tipo=='credito'&&l.cartao=='nubank'),deb=s(l=>l.tipo=='debito')
-  const entrou=s(l=>l.tipo=='receita'),saiu=itau+nubank+deb+fx
-  const cxIn=s(l=>l.tipo=='debito'&&l.categoria=='Caixinha'),cxOut=s(l=>l.tipo=='receita'&&l.categoria=='Caixinha')
-  return {itau,nubank,deb,fx,entrou,saiu,sobra:entrou-saiu,cxIn,cxOut,rec:it.filter(l=>l.tipo=='receita')}
+  const cx=l=>l.categoria=='Caixinha'
+  const itau=s(l=>l.tipo=='credito'&&l.cartao=='itau'),nubank=s(l=>l.tipo=='credito'&&l.cartao=='nubank'),deb=s(l=>l.tipo=='debito'&&!cx(l))
+  const cxIn=s(l=>l.tipo=='debito'&&cx(l)),cxOut=s(l=>l.tipo=='receita'&&cx(l)),cxLiq=cxIn-cxOut
+  const entrou=s(l=>l.tipo=='receita'&&!cx(l))+Math.max(0,-cxLiq),saiu=itau+nubank+deb+fx+Math.max(0,cxLiq)
+  return {itau,nubank,deb,fx,entrou,saiu,sobra:entrou-saiu,cxIn,cxOut,cxLiq,rec:it.filter(l=>l.tipo=='receita'&&!cx(l))}
 }
 
 function trocaTema(){
@@ -191,8 +192,9 @@ function telaInicio(){
   <div class="es"><div><div class="mu sm">Entrou</div><div class="num pos">${R(t.entrou)}</div></div><div><div class="mu sm">Saiu</div><div class="num neg">${R(t.saiu)}</div></div></div></section>
   <h2>Pra onde foi</h2>
   <div class="lista">${item('itau','Fatura Itaú','vence dia 5',t.itau)}${item('nubank','Fatura Nubank','vence dia 20',t.nubank)}${item('deb','Débito','Pix, débito e boleto',t.deb)}${item('','Fixos','todo mês',t.fx)}</div>
-  <h2>Caixinha <small class="${t.cxIn-t.cxOut<0?'neg':'pos'}">${t.cxIn-t.cxOut<0?'−':'+'}${R(Math.abs(t.cxIn-t.cxOut))}</small></h2>
-  <div class="lista">${item('cx-in','Guardou','foi pra caixinha',t.cxIn)}${item('cx-out','Tirou','voltou pra conta',t.cxOut)}</div>
+  <h2>Caixinha</h2>
+  <div class="lista">${item(t.cxLiq<0?'cx-out':'cx-in',t.cxLiq<0?'Tirou da caixinha':'Guardou na caixinha','no mês, sem contar troca entre caixinhas',Math.abs(t.cxLiq))}
+  <p class="mu sm" style="padding:0 0 14px">Movimentou ${R(t.cxIn)} pra dentro e ${R(t.cxOut)} pra fora</p></div>
   <h2>Saída por mês</h2>
   <div class="painel"><div class="bars">${ms.map((m,i)=>`<button class="bar ${m==mes?'on':''}" data-ir="${m}" aria-label="Ver ${MESES[m.slice(5,7)-1]}"><b>${vs[i]?(vs[i]/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+'k':''}</b><i style="height:${vs[i]/mx*100}%"></i><b>${MESES[m.slice(5,7)-1].slice(0,3)}</b></button>`).join('')}</div></div>
   <h2>Entradas <small>${R(t.entrou)}</small></h2>
@@ -202,14 +204,15 @@ function telaInicio(){
 
 function telaLista(tipo){
   const it=L.filter(l=>l.tipo==tipo&&doMes(l,mes)).sort((a,b)=>a.ignorado-b.ignorado||(a.data<b.data?1:-1))
-  const tot=it.filter(conta).reduce((a,l)=>a+ +l.valor,0)
+  const tot=it.filter(l=>conta(l)&&l.categoria!='Caixinha').reduce((a,l)=>a+ +l.valor,0)
   const fe=tipo=='credito'?`<div class="fech">${['itau','nubank'].map(c=>`<label class="mu sm">${CART[c]} fecha dia<input type="number" inputmode="numeric" min="1" max="31" data-fe="${c}" value="${(FE.find(f=>f.cartao==c&&f.mes==mes)||{}).dia||''}" placeholder="${fechamento(c,mes)||'?'}"></label>`).join('')}</div>`:''
   const grupos=tipo=='credito'?['itau','nubank'].map(c=>[c,it.filter(l=>l.cartao==c)]):[[null,it]]
   return cab(tipo=='credito'?'Faturas':'Pix, débito e boleto')+`
   <section class="painel"><div class="mu">Total do mês</div><div class="num sobra">${R(tot)}</div>${fe}
   ${tipo=='credito'&&!fechamento('itau',mes)?'<p class="aviso">Coloca o dia que a fatura do Itaú fechou nesse mês</p>':''}</section>
-  ${grupos.map(([c,g])=>`<h2>${c?CART[c]:'Lançamentos'} <small>${R(g.filter(conta).reduce((a,l)=>a+ +l.valor,0))}</small></h2>
-  <div class="lista">${g.length?g.map(linha).join(''):'<p class="vazio">Nenhum lançamento</p>'}</div>`).join('')}`
+  ${grupos.map(([c,g])=>`<h2>${c?CART[c]:'Lançamentos'} <small>${R(g.filter(l=>conta(l)&&l.categoria!='Caixinha').reduce((a,l)=>a+ +l.valor,0))}</small></h2>
+  <div class="lista">${g.length?g.map(linha).join(''):'<p class="vazio">Nenhum lançamento</p>'}</div>`).join('')}
+  ${tipo=='debito'&&it.some(l=>l.categoria=='Caixinha')?'<p class="mu sm" style="margin-top:10px">O que foi pra caixinha aparece aqui, mas não soma no total. Ele fica na parte Caixinha do Início.</p>':''}`
 }
 
 function telaFixos(){
