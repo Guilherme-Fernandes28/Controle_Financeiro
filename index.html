@@ -65,7 +65,7 @@ input,select{background:var(--sf);border:1px solid var(--ln);border-radius:12px;
 .it.off .d{text-decoration:line-through}
 .vazio{padding:16px 0;color:var(--mu)}
 .pt{width:10px;height:10px;border-radius:3px;flex:none;background:var(--mu)}
-.pt.itau{background:var(--it)}.pt.nubank{background:var(--nu)}.pt.deb{background:var(--ac)}
+.pt.cx-in{background:var(--in)}.pt.cx-out{background:var(--out)}.pt.itau{background:var(--it)}.pt.nubank{background:var(--nu)}.pt.deb{background:var(--ac)}
 .tag{font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--sf2);color:var(--mu)}
 .tag.itau{color:var(--it)}.tag.nubank{color:var(--nu)}
 .chip{font-size:13px;padding:6px 28px 6px 10px;border-radius:10px;width:auto;background:var(--sf2);border-color:transparent;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
@@ -135,7 +135,8 @@ function totais(m){
   const fx=fixosDo(m).reduce((a,f)=>a+ +f.valor,0)
   const itau=s(l=>l.tipo=='credito'&&l.cartao=='itau'),nubank=s(l=>l.tipo=='credito'&&l.cartao=='nubank'),deb=s(l=>l.tipo=='debito')
   const entrou=s(l=>l.tipo=='receita'),saiu=itau+nubank+deb+fx
-  return {itau,nubank,deb,fx,entrou,saiu,sobra:entrou-saiu,rec:it.filter(l=>l.tipo=='receita')}
+  const cxIn=s(l=>l.tipo=='debito'&&l.categoria=='Caixinha'),cxOut=s(l=>l.tipo=='receita'&&l.categoria=='Caixinha')
+  return {itau,nubank,deb,fx,entrou,saiu,sobra:entrou-saiu,cxIn,cxOut,rec:it.filter(l=>l.tipo=='receita')}
 }
 
 function trocaTema(){
@@ -190,6 +191,8 @@ function telaInicio(){
   <div class="es"><div><div class="mu sm">Entrou</div><div class="num pos">${R(t.entrou)}</div></div><div><div class="mu sm">Saiu</div><div class="num neg">${R(t.saiu)}</div></div></div></section>
   <h2>Pra onde foi</h2>
   <div class="lista">${item('itau','Fatura Itaú','vence dia 5',t.itau)}${item('nubank','Fatura Nubank','vence dia 20',t.nubank)}${item('deb','Débito','Pix, débito e boleto',t.deb)}${item('','Fixos','todo mês',t.fx)}</div>
+  <h2>Caixinha <small class="${t.cxIn-t.cxOut<0?'neg':'pos'}">${t.cxIn-t.cxOut<0?'−':'+'}${R(Math.abs(t.cxIn-t.cxOut))}</small></h2>
+  <div class="lista">${item('cx-in','Guardou','foi pra caixinha',t.cxIn)}${item('cx-out','Tirou','voltou pra conta',t.cxOut)}</div>
   <h2>Saída por mês</h2>
   <div class="painel"><div class="bars">${ms.map((m,i)=>`<button class="bar ${m==mes?'on':''}" data-ir="${m}" aria-label="Ver ${MESES[m.slice(5,7)-1]}"><b>${vs[i]?(vs[i]/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+'k':''}</b><i style="height:${vs[i]/mx*100}%"></i><b>${MESES[m.slice(5,7)-1].slice(0,3)}</b></button>`).join('')}</div></div>
   <h2>Entradas <small>${R(t.entrou)}</small></h2>
