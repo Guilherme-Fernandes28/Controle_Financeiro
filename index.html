@@ -192,9 +192,8 @@ function telaInicio(){
   <div class="es"><div><div class="mu sm">Entrou</div><div class="num pos">${R(t.entrou)}</div></div><div><div class="mu sm">Saiu</div><div class="num neg">${R(t.saiu)}</div></div></div></section>
   <h2>Pra onde foi</h2>
   <div class="lista">${item('itau','Fatura Itaú','vence dia 5',t.itau)}${item('nubank','Fatura Nubank','vence dia 20',t.nubank)}${item('deb','Débito','Pix, débito e boleto',t.deb)}${item('','Fixos','todo mês',t.fx)}</div>
-  <h2>Caixinha</h2>
-  <div class="lista">${item(t.cxLiq<0?'cx-out':'cx-in',t.cxLiq<0?'Tirou da caixinha':'Guardou na caixinha','no mês, sem contar troca entre caixinhas',Math.abs(t.cxLiq))}
-  <p class="mu sm" style="padding:0 0 14px">Movimentou ${R(t.cxIn)} pra dentro e ${R(t.cxOut)} pra fora</p></div>
+  <h2>Caixinha <small class="${t.cxLiq<0?'neg':'pos'}">${t.cxLiq<0?'diminuiu':'cresceu'} ${R(Math.abs(t.cxLiq))}</small></h2>
+  <div class="lista">${item('cx-in','Colocou','Itaú e Nubank somados',t.cxIn)}${item('cx-out','Tirou','Itaú e Nubank somados',t.cxOut)}</div>
   <h2>Saída por mês</h2>
   <div class="painel"><div class="bars">${ms.map((m,i)=>`<button class="bar ${m==mes?'on':''}" data-ir="${m}" aria-label="Ver ${MESES[m.slice(5,7)-1]}"><b>${vs[i]?(vs[i]/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+'k':''}</b><i style="height:${vs[i]/mx*100}%"></i><b>${MESES[m.slice(5,7)-1].slice(0,3)}</b></button>`).join('')}</div></div>
   <h2>Entradas <small>${R(t.entrou)}</small></h2>
